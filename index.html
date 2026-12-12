@@ -1,0 +1,89 @@
+﻿<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>냠냠! 뼈다귀 공원</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff4d7;color:#472e23;font: bold 17px "Malgun Gothic",sans-serif;display:grid;place-items:center;min-height:100dvh}main{width:min(94vw,820px,115vh);text-align:center}header,footer{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:14px 0}h1{font-size:clamp(19px,4vw,34px);margin:0;letter-spacing:-1px}button,b{font:inherit;border:2px solid #523728;border-radius:24px;padding:8px 14px;color:inherit;background:white;box-shadow:0 3px #523728}button{background:#ffbf50;cursor:pointer}canvas{display:block;width:100%;border:4px solid #523728;border-radius:26px;box-shadow:0 6px #523728;touch-action:none;cursor:crosshair;background:#a4db79}footer{font-size:14px} @media(max-width:550px){footer,button,b{font-size:12px}button,b{padding:7px}}
+</style><main><header><h1>냠냠! 뼈다귀 공원</h1><b id=score>🦴 0 / 15</b><button id=sound>소리 켜기</button></header><canvas width=900 height=640></canvas><footer><span>방향키 · WASD 또는 원하는 곳을 꾹 눌러 이동해요</span><button id=reset>다시 시작</button></footer></main>
+<script>
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),keys=new Set(),brown='#593525',cream='#fff5da',tan='#ed9846'
+let x,y,face,n,target,bones,fx,t=0,last=0,bite=0,ac,on=false
+function oval(x,y,w,h,color,line=0,a=0){c.beginPath();c.ellipse(x,y,w,h,a,0,7);c.fillStyle=color;c.fill();if(line){c.strokeStyle=brown;c.lineWidth=line;c.stroke()}}
+function label(s,x,y,size,color=brown){c.font='900 '+size+'px sans-serif';c.textAlign='center';c.fillStyle=color;c.fillText(s,x,y)}
+const park=document.createElement('canvas');park.width=900;park.height=640
+c.fillStyle='#a5dc7b';c.fillRect(0,0,900,640)
+for(let i=0;i<370;i++){let a=Math.random()*900,b=Math.random()*640;for(let j=-1;j<=1;j++)oval(a+j*5,b,2,5,i%2?'#90ce68':'#b9e890',0,j*.55)}
+for(let i=0;i<900;i+=45){oval(i+20,22,22,30,'#cb8850');oval(i+20,17,20,28,'#ffdb99')}
+for(let i=0;i<42;i++){let a=i*22,b=i%2?635:35;oval(a,b,30,22,'#509861');oval(a,b-6,28,19,'#6eb966');if(i%3==0)label('✿',a,b+1,23,i%2?'#fff8cb':'#ffcaaf')}
+park.getContext('2d').drawImage(canvas,0,0)
+function spawn(){for(let i=0;i<200;i++){let a=52+Math.random()*796,b=98+Math.random()*477;if(Math.hypot(a-x,b-y)>145&&bones.every(p=>Math.hypot(a-p.x,b-p.y)>115)){bones.push({x:a,y:b});return}}}
+function start(){cat=null;lives=3;shield=0;x=450;y=330;face=1;n=bite=0;target=null;keys.clear();fx=[];bones=[];for(let i=0;i<5;i++)spawn();score.textContent='🦴 0 / 15'}
+function beep(f,d=0){if(!on)return;let o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+d;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.09,s);g.gain.exponentialRampToValueAtTime(.001,s+.17);o.start(s);o.stop(s+.18)}
+sound.onclick=()=>{ac??=new AudioContext();ac.resume();on=!on;sound.textContent=on?'소리 끄기':'소리 켜기';beep(600)}
+reset.onclick=start
+function dog(run){
+c.save();c.translate(x,y);c.scale(face,1);oval(0,36,45,10,'#48744155')
+let step=run?Math.sin(t*19)*6:0;c.translate(0,-Math.abs(step))
+oval(-39,9,10,22,cream,4,-.7+Math.sin(t*13)*.4)
+oval(-7,13,33,24,tan,4)
+for(let i of [-1,1])oval(i*20-4,31+i*step,12,9,cream,4)
+oval(6,12,26,10,'#ec5246',3);oval(8,21,6,6,'gold',2)
+oval(6,-14,40,34,tan,4)
+for(let i of [-1,1])oval(6+i*35,-28,13,25,'#a45a31',4,i*.48+step*.025)
+oval(6,-17,9,27,cream);oval(6,-3,27,19,cream)
+for(let i of [-1,1]){oval(6+i*18,-17,4,bite>0?1:6,brown);oval(6+i*26,-5,6,3,'#ff9e86')}
+oval(7,-6,8,5,brown);oval(7,4,7,bite>0?2:6,brown);if(!bite)oval(7,8,5,5,'#ff8190');c.restore()}
+let cat,lives,shield
+function chase(dt){
+ if(!cat)return
+ if(lives&&n<15){
+  shield=Math.max(0,shield-dt)
+  let dx=x-cat.x,dy=y-cat.y,d=Math.hypot(dx,dy)
+  if(!shield&&d<70){
+   lives--;shield=2;beep(225);beep(140,.15)
+  }else if(!shield||shield<1.2){
+   let step=dt*(135+7*(n-8))/Math.max(1,d)
+   cat.x+=dx*step;cat.y+=dy*step
+  }
+ }
+ c.save();c.translate(cat.x,cat.y);c.scale(x<cat.x?-1:1,1)
+ const fur='#726587',ink='#392f48'
+ oval(0,32,40,9,'#48744155')
+ c.lineCap='round'
+ for(let w of [16,9]){
+ c.beginPath();c.moveTo(-14,22);c.bezierCurveTo(-55,25,-52,-24,-39,-12+5*Math.sin(t*8));c.lineWidth=w;c.strokeStyle=w===16?brown:fur;c.stroke()}
+ oval(0,13,26,21,fur,4)
+ for(let i of [-1,1]){
+ oval(i*16,29+i*4*Math.sin(t*16),10,8,cream,3)
+ c.beginPath();c.moveTo(i*32,-15);c.lineTo(i*29,-48);c.lineTo(i*5,-27);c.closePath();c.fillStyle=fur;c.fill();c.lineWidth=4;c.strokeStyle=brown;c.stroke()
+ oval(i*24,-32,4,8,'#ffabb2',0,i*.35)}
+ oval(0,-8,34,26,fur,4)
+ for(let i of [-1,1]){
+ oval(i*15,-10,8,9,'#ffdf75');oval(i*15,-10,3,7,ink)
+ oval(i*6,3,8,6,cream)
+ for(let j of [-1,1])oval(i*30,3+j*4,13,1,ink,0,i*j*.18)}
+ oval(0,-1,4,3,'#fc8893');c.restore()
+ if(shield&&lives&&n<15)oval(x,y-4,59,59,'#bafaff66',2)
+}
+function frame(ms){
+let dt=Math.min(.04,(ms-last)/1000);last=ms;t+=dt;bite=Math.max(0,bite-dt)
+let k=(a,b)=>+(keys.has(a)||keys.has(b)),u=k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),v=k('ArrowDown','KeyS')-k('ArrowUp','KeyW')
+if(target){u=target.x-x;v=target.y-y}
+let len=Math.hypot(u,v),run=len>.1&&n<15&&lives>0
+if(run){let m=Math.min(320*dt,target?len:Infinity)/len;x=Math.max(50,Math.min(850,x+u*m));y=Math.max(95,Math.min(580,y+v*m));if(u)face=Math.sign(u)}
+c.drawImage(park,0,0)
+for(let p of [...bones]){
+if(lives&&Math.hypot(p.x-x,p.y-y)<54){bones.splice(bones.indexOf(p),1);n++;if(n===Math.ceil(15*.5)){cat={x:x<450?810:90,y:y<330?535:120};beep(320,.2)}score.textContent='🦴 '+n+' / 15';bite=.22;fx.push({...p,life:.6});beep(460+n*25);beep(830,.08);if(n===15){beep(990,.22);beep(1320,.4)}if(n+bones.length<15)spawn();continue}
+oval(p.x,p.y+18,24,6,'#48744144');c.save();c.translate(p.x,p.y+4*Math.sin(t*4+p.x));c.rotate(-.46)
+for(let r of [4,0]){let color=r?brown:'#fffbee';c.fillStyle=color;c.fillRect(-18,-7-r,36,14+2*r);for(let i of [-17,17])for(let j of [-7,7])oval(i,j,8+r,8+r,color)}c.restore()}
+chase(dt)
+dog(run)
+for(let p of fx){p.life-=dt;label('냠! +1',p.x,p.y-35-(.6-p.life)*65,25)}fx=fx.filter(p=>p.life>0)
+label('♥'.repeat(lives)+'♡'.repeat(3-lives),88,35,32,'#c82f50');label(!cat?'8개째부터 고양이가 쫓아와요!':shield?'잠시 무적! 멀리 도망가요!':'고양이를 피해요!',450,33,25);if(!lives||n===15){c.fillStyle='#24432e77';c.fillRect(0,0,900,640);c.fillStyle=cream;c.beginPath();c.roundRect(180,203,540,234,35);c.fill();label(!lives?'🐱  잡혔어요!':'🐶  배불러요!',450,282,48);label(!lives?'뼈다귀 '+n+'개를 먹었어요':'뼈다귀 15개를 다 먹었어요',450,341,30);label('한 번 더 하려면 여기를 눌러요',450,396,23,'#98521e')}
+requestAnimationFrame(frame)}
+function point(e){let r=canvas.getBoundingClientRect();target={x:(e.clientX-r.left)*900/r.width,y:(e.clientY-r.top)*640/r.height}}
+canvas.onpointerdown=e=>{if(!lives||n===15)return start();canvas.setPointerCapture(e.pointerId);point(e)}
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))point(e)}
+canvas.onlostpointercapture=()=>target=null
+window.onkeydown=e=>{if(/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)){e.preventDefault();target=null;keys.add(e.code)}}
+window.onkeyup=e=>keys.delete(e.code);window.onblur=()=>{keys.clear();target=null}
+start();requestAnimationFrame(frame)
+</script></html>
+
